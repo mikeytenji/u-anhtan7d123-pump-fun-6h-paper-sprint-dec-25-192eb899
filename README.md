@@ -31,13 +31,15 @@ so a bag never asks a drained curve for more than it can pay, with exponential
 backoff after a refused sell.
 
 Brakes: buys halt 15% below peak equity (the brake re-arms when flat, so it cannot
-end the run), half of any gain above bankroll stays locked as cash, and a hard
-de-risk exits everything 35% below the all-time equity peak. Tiny 0.02 SOL pacing
-probes on liquid curves keep the distinct-coin guardrail (round trips of at least
-0.01 SOL on at least 20 coins) comfortably met; main entries alone trade far more.
+end the run), 65% of any gain above bankroll stays locked as cash so a late
+collapse cannot hand the whole win back, and a hard de-risk exits everything 35%
+below the all-time equity peak. Tiny 0.015 SOL pacing probes on liquid curves keep
+the distinct-coin guardrail (round trips of at least 0.01 SOL on at least 20
+coins) met with the least possible bleed; main entries alone trade far more.
 
 Break-even discipline: a round trip pays about 2.5% in curve fees plus two
-transaction fees, so no order below 0.02 SOL is ever sent.
+transaction fees, so real entries never go below 0.02 SOL; only the guardrail
+probes go smaller, and they stay above the 0.01 SOL round-trip floor.
 
 ## Determinism
 
@@ -47,10 +49,14 @@ action logs.
 
 ## Local measurement (dev window, local sim port of the harness engine)
 
-Net +26.35 SOL, 450 fills, 108 coins, 131 round trips (37 wins), max drawdown
-0.272. Seed variation (failed-transaction draw): +22.9 to +26.3 SOL. At 2x fees:
-+23.76 SOL. First/second half of the dev window: -0.66 / +24.23 SOL — most of the
-edge is riding the few organic graduations, so the final window can differ a lot.
+Net +26.36 SOL, 450 fills, 108 coins, max drawdown 0.272 in the local sim;
+the kit's own grade-local (process driver) records +22.78 SOL, 471 fills, 108
+coins, 130 round trips, max drawdown 0.323, guardrails met. Seed variation
+(failed-transaction draw): +22.9 to +26.4 SOL. At 2x fees: +23.78 SOL. The
+first two quarters of the dev window lose a little (-0.16 / -0.25 SOL) — most
+of the edge is riding the few organic graduations, so the final window can
+differ a lot; the profit lock and leaner probes exist to shrink that bleed
+without giving up the graduation ride.
 
 ## Layout
 

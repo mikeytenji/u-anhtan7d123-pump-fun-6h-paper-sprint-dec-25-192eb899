@@ -11,7 +11,10 @@
 // Exits: silence, collapse, no-progress, a value stop, or a trailing stop in profit.
 // Near graduation (reserve close to the completion level) the trail is disarmed so the
 // replay's own completion close can pay. Tiny pacing probes on liquid curves keep the
-// distinct-coin guardrail honest. Brakes: an equity drawdown halt and a profit lock.
+// distinct-coin guardrail honest, sized just above the 0.01 SOL round-trip floor so
+// the guardrail itself bleeds as little as possible in a window with no graduations.
+// Brakes: an equity drawdown halt and a profit lock that keeps 65% of any gain above
+// bankroll in cash, so a late collapse cannot hand the whole win back.
 //
 // Deterministic: decisions come only from harness batches. No clock, no randomness,
 // no network, no files. Candidate order is fully sorted (reserve, then mint).
@@ -55,13 +58,13 @@ export const DEFAULT_PARAMS: Params = {
   dipLow: 0.68, dipHigh: 0.95, dipSeedMult: 2.0, dipPeakAge: 600,
   addPriceStopMult: 10, addMinSize: 0.02,
   posCapShare: 0.5, exposureCap: 0.75, cashBuffer: 0.05,
-  ddHalt: 0.15, profitLockShare: 0.5, maxMain: 4, deriskDd: 0.35,
+  ddHalt: 0.15, profitLockShare: 0.65, maxMain: 4, deriskDd: 0.35,
   bankTiers: [], bankCooldown: 90,
   bankValueMult: 1.68, bankValueShare: 0.5,
   stopLoss: 0.45, trailArm: 1, trailDrop: 0.4, rideRq: 72,
   maxHold: 12000, silence: 800, collapseMult: 2.5, collapseShare: 0.45,
   noProgSlots: 700, noProgMult: 2.5, reentryCooldown: 600, maxEntries: 3,
-  probeTargetCoins: 26, probeWindowSlots: 54000, probeSize: 0.02,
+  probeTargetCoins: 21, probeWindowSlots: 54000, probeSize: 0.015,
   probeRqMin: 25, probeTradeAgeMax: 30, probeHold: 6,
   buySlipBps: 1200, sellSlipBps: 2000,
 };
@@ -174,7 +177,8 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
 
   // Net signed SOL flow over the last `window` slots, and the break-even check:
   // a round trip pays curve fees both ways (~2.5% of size) plus two tx fees, so
-  // entries below 0.02 SOL need an implausible move just to break even.
+  // real entries stay at or above 0.02 SOL; only guardrail probes go smaller,
+  // and even they stay above the 0.01 SOL round-trip floor the guardrail counts.
   function recentFlow(w: Watch, slot: number, window: number): number {
     let net = 0;
     for (let i = w.flow.length - 1; i >= 0; i--) {
